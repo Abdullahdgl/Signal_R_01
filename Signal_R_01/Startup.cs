@@ -41,6 +41,10 @@ namespace Signal_R_01
 
             app.UseCors();
 
+			app.UseDefaultFiles();
+			app.UseStaticFiles();
+
+
 			app.UseRouting();
 
             app.UseEndpoints(endpoints =>
@@ -48,6 +52,7 @@ namespace Signal_R_01
 
 				//https://localhost:5001/myhub
 				endpoints.MapHub<MyHub>("/myhub");
+				endpoints.MapHub<MessageHub>("/messagehub");
                 endpoints.MapControllers();
 			});
         }

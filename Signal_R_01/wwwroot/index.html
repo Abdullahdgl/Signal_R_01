@@ -1,0 +1,510 @@
+﻿
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>SignalR - Real Time Chat</title>
+
+	<!-- Bootstrap 5 -->
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+	<!-- Bootstrap Icons -->
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+	<script src="signalr.min.js"></script>
+	<script src="jquery.min.js"></script>
+
+	<style>
+		body {
+			background: #0f172a;
+			color: #e2e8f0;
+			font-family: 'Segoe UI', sans-serif;
+		}
+
+		.main-card {
+			background: #1e293b;
+			border: 1px solid #334155;
+			border-radius: 16px;
+		}
+
+		.sidebar {
+			background: #172033;
+			border-radius: 12px;
+			padding: 20px;
+			height: 100%;
+		}
+
+		.chat-area {
+			background: #111c30;
+			border-radius: 12px;
+			height: 430px;
+			overflow-y: auto;
+			padding: 20px;
+		}
+
+		.message {
+			background: #2563eb;
+			color: white;
+			padding: 12px 16px;
+			border-radius: 12px 12px 2px 12px;
+			margin-bottom: 12px;
+			max-width: 80%;
+			width: fit-content;
+			margin-left: auto;
+			overflow-wrap: anywhere;
+		}
+
+		.received {
+			background: #334155;
+			border-radius: 12px 12px 12px 2px;
+			margin-left: 0;
+		}
+
+		.form-control, .form-select {
+			background: #0f172a;
+			border: 1px solid #475569;
+			color: white;
+		}
+
+			.form-control:focus, .form-select:focus {
+				background: #0f172a;
+				color: white;
+				border-color: #3b82f6;
+				box-shadow: none;
+			}
+
+			.form-control::placeholder {
+				color: #94a3b8;
+			}
+
+		.section-title {
+			color: #94a3b8;
+			font-size: 12px;
+			text-transform: uppercase;
+			letter-spacing: 1px;
+			margin-bottom: 12px;
+		}
+
+		.status-dot {
+			width: 9px;
+			height: 9px;
+			border-radius: 50%;
+			display: inline-block;
+			background: #64748b;
+			margin-right: 7px;
+		}
+
+		.connection-box {
+			background: #0f172a;
+			border: 1px solid #334155;
+			padding: 12px;
+			border-radius: 8px;
+			font-size: 12px;
+			overflow-wrap: anywhere;
+		}
+
+		.group-option {
+			background: #0f172a;
+			border: 1px solid #334155;
+			padding: 12px;
+			border-radius: 8px;
+			cursor: pointer;
+		}
+
+			.group-option:has(input:checked) {
+				border-color: #3b82f6;
+				background: #1e3a8a;
+			}
+
+		.text-muted-custom {
+			color: #94a3b8;
+		}
+
+		.btn-primary {
+			background: #2563eb;
+			border: none;
+		}
+
+			.btn-primary:hover {
+				background: #1d4ed8;
+			}
+
+		.chat-input-area {
+			background: #172033;
+			padding: 15px;
+			border-radius: 12px;
+		}
+
+		#durum {
+			display: none;
+		}
+	</style>
+</head>
+
+<body>
+
+	<div class="container py-5">
+
+		<!-- HEADER -->
+		<div class="d-flex justify-content-between align-items-center mb-4">
+			<div>
+				<h3 class="fw-bold mb-1">
+					<i class="bi bi-chat-dots-fill text-primary"></i>
+					SignalR Chat
+				</h3>
+				<small class="text-muted-custom">
+					Real-Time Messaging Dashboard
+				</small>
+			</div>
+
+			<div class="badge bg-dark border border-secondary p-3">
+				<span class="status-dot" id="statusDot"></span>
+				<span id="statusText">Bağlantı bekleniyor</span>
+			</div>
+		</div>
+
+		<div class="main-card p-3 p-md-4">
+
+			<div class="row g-4">
+
+				<!-- SOL PANEL -->
+				<div class="col-lg-4">
+
+					<div class="sidebar">
+
+						<h5 class="fw-bold mb-4">
+							<i class="bi bi-sliders text-primary"></i>
+							Kontrol Paneli
+						</h5>
+
+						<!-- CONNECTION ID -->
+						<div class="mb-4">
+							<div class="section-title">
+								Connection Information
+							</div>
+
+							<div class="connection-box">
+								<div class="text-muted-custom mb-2">
+									Connection ID
+								</div>
+								<span id="connectionId">Bağlantı bekleniyor...</span>
+							</div>
+						</div>
+
+						<!-- GROUPS -->
+						<div class="mb-4">
+							<div class="section-title">
+								Grup Yönetimi
+							</div>
+
+							<div class="d-flex flex-column gap-2">
+
+								<label class="group-option">
+									<input type="radio" name="grup" value="A" class="form-check-input me-2">
+									<i class="bi bi-people-fill text-primary me-2"></i>
+									Grup A
+								</label>
+
+								<label class="group-option">
+									<input type="radio" name="grup" value="B" class="form-check-input me-2">
+									<i class="bi bi-people-fill text-success me-2"></i>
+									Grup B
+								</label>
+
+								<label class="group-option">
+									<input type="radio" name="grup" value="C" class="form-check-input me-2">
+									<i class="bi bi-people-fill text-warning me-2"></i>
+									Grup C
+								</label>
+
+							</div>
+
+							<button class="btn btn-primary w-100 mt-3" id="btnGrubaGir">
+								<i class="bi bi-box-arrow-in-right me-2"></i>
+								Gruba Katıl
+							</button>
+						</div>
+
+						<!-- CONNECTION IDS -->
+						<div class="mb-3">
+							<div class="section-title">
+								Connection ID Listesi
+							</div>
+
+							<textarea class="form-control"
+									  id="connectionIds"
+									  rows="3"
+									  placeholder="Connection ID değerlerini virgülle ayırarak girin..."></textarea>
+
+							<small class="text-muted-custom">
+								Birden fazla kullanıcıya gönderim için.
+							</small>
+						</div>
+
+						<div id="durum" class="alert mt-3 mb-0"></div>
+
+					</div>
+				</div>
+
+				<!-- SAĞ PANEL -->
+				<div class="col-lg-8">
+
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<div>
+							<h5 class="fw-bold mb-1">
+								<i class="bi bi-chat-square-text text-primary"></i>
+								Mesajlaşma
+							</h5>
+							<small class="text-muted-custom">
+								Anlık mesajlaşma alanı
+							</small>
+						</div>
+
+						<span class="badge bg-success-subtle text-success">
+							LIVE
+						</span>
+					</div>
+
+					<!-- CHAT -->
+					<div class="chat-area mb-3" id="mesajlar">
+
+						<div class="text-center text-muted-custom mt-5" id="emptyMessage">
+							<i class="bi bi-chat-square-dots fs-1"></i>
+							<p class="mt-2">
+								Henüz mesaj bulunmuyor.
+							</p>
+							<small>İlk mesajı sen gönder!</small>
+						</div>
+
+					</div>
+
+					<!-- MESSAGE INPUT -->
+					<div class="chat-input-area">
+
+						<div class="section-title">
+							Mesaj Gönder
+						</div>
+
+						<div class="mb-3">
+							<input type="text"
+								   class="form-control"
+								   id="txtGroups"
+								   placeholder="Grup adı (Örn: A)">
+						</div>
+
+						<div class="input-group">
+							<input type="text"
+								   class="form-control"
+								   id="txtMessage"
+								   placeholder="Mesajınızı yazın...">
+
+							<button class="btn btn-primary px-4" id="btnGonder">
+								<i class="bi bi-send-fill me-2"></i>
+								Gönder
+							</button>
+						</div>
+
+						<small class="text-muted-custom d-block mt-2">
+							<i class="bi bi-info-circle me-1"></i>
+							Mesajlar SignalR üzerinden gerçek zamanlı iletilir.
+						</small>
+
+					</div>
+
+				</div>
+			</div>
+		</div>
+
+		<div class="text-center mt-4 text-muted-custom">
+			<small>SignalR Real-Time Communication | ASP.NET Core</small>
+		</div>
+
+	</div>
+
+	<script>$(document).ready(() => {
+
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl("https://localhost:5001/messagehub")
+        .withAutomaticReconnect([1000, 1000, 2000])
+        .build();
+
+    const durum = $("#durum");
+
+    let _connectionId = "";
+
+    function setStatus(text, color) {
+        $("#statusText").text(text);
+        $("#statusDot").css("background-color", color);
+    }
+
+    function animation() {
+        durum.stop(true, true).fadeIn(300, () => {
+            setTimeout(() => {
+                durum.fadeOut(500);
+            }, 2000);
+        });
+    }
+
+    async function start() {
+        try {
+            await connection.start();
+
+            console.log("Bağlantı kuruldu!");
+
+            setStatus("Bağlandı", "#22c55e");
+
+        } catch (error) {
+
+            console.error(error);
+
+            setStatus("Bağlantı kurulamadı", "#ef4444");
+
+            setTimeout(() => start(), 2000);
+        }
+    }
+
+    start();
+
+    connection.onreconnecting((error) => {
+
+        setStatus("Yeniden bağlanıyor...", "#3b82f6");
+
+        durum
+            .removeClass()
+            .addClass("alert alert-primary")
+            .html("Bağlantı yeniden kuruluyor...");
+
+        animation();
+    });
+
+    connection.onreconnected((connectionId) => {
+
+        setStatus("Bağlandı", "#22c55e");
+
+        durum
+            .removeClass()
+            .addClass("alert alert-success")
+            .html("Bağlantı yeniden kuruldu!");
+
+        animation();
+    });
+
+    connection.onclose((error) => {
+
+        setStatus("Bağlantı kesildi", "#ef4444");
+
+        durum
+            .removeClass()
+            .addClass("alert alert-danger")
+            .html("Bağlantı kesildi!");
+
+        animation();
+
+        // Otomatik yeniden bağlanma tamamen bittiyse
+        // bağlantıyı tekrar başlat.
+        setTimeout(() => start(), 2000);
+    });
+
+    // MESAJ GÖNDERME
+    $("#btnGonder").click(() => {
+
+        let message = $("#txtMessage").val().trim();
+
+        let connectionIds = $("#connectionIds")
+            .val()
+            .split(",")
+            .map(x => x.trim())
+            .filter(x => x);
+
+        let groups = $("#txtGroups").val().trim();
+
+        if (!message) {
+            alert("Lütfen bir mesaj yazın!");
+            return;
+        }
+
+        if (connection.state !== signalR.HubConnectionState.Connected) {
+            alert("SignalR bağlantısı aktif değil!");
+            return;
+        }
+
+        // Gruba mesaj gönderme
+        connection
+            .invoke("SendMessageAsync", message, groups)
+            .then(() => {
+                $("#txtMessage").val("");
+            })
+            .catch(error => {
+                console.error("Mesaj gönderilemedi:", error);
+            });
+
+        // Connection ID üzerinden gönderim yapmak istersen:
+        // connection.invoke("SendMessageAsync", message, connectionIds)
+        //     .catch(error => console.error(error));
+
+    });
+
+    // ENTER İLE MESAJ GÖNDERME
+    $("#txtMessage").keypress((e) => {
+        if (e.which === 13) {
+            $("#btnGonder").click();
+        }
+    });
+
+    // GELEN MESAJLAR
+    connection.on("ReceiveMessage", (message) => {
+
+        $("#emptyMessage").hide();
+
+        const messageElement = $("<div>")
+            .addClass("message received")
+            .text(message);
+
+        $("#mesajlar").append(messageElement);
+
+        $("#mesajlar").scrollTop(
+            $("#mesajlar")[0].scrollHeight
+        );
+
+    });
+
+    // CONNECTION ID ALMA
+    connection.on("getConnectionId", (connectionId) => {
+
+        _connectionId = connectionId;
+
+        $("#connectionId").text(connectionId);
+
+    });
+
+    // GRUBA KATILMA
+    $("#btnGrubaGir").click(() => {
+
+        let groupName = $("input[name=grup]:checked").val();
+
+        if (!_connectionId) {
+            alert("Connection ID henüz alınmadı!");
+            return;
+        }
+
+        if (!groupName) {
+            alert("Lütfen bir grup seçin!");
+            return;
+        }
+
+        connection
+            .invoke("addGroup", _connectionId, groupName)
+            .then(() => {
+                alert(groupName + " grubuna katıldınız!");
+            })
+            .catch(error => {
+                console.error("Gruba katılırken hata:", error);
+            });
+
+    });
+
+});</script>
+
+</body>
+</html>
